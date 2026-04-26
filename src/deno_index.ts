@@ -1,7 +1,9 @@
 import { serve } from "https://deno.land/std@0.202.0/http/server.ts";
 
-const TARGET_URL = "https://grok.com";
-const ORIGIN_DOMAIN = "grok.com"; // 注意：此处应仅为域名，不含协议
+// 代理目标地址支持通过环境变量 TARGET_URL 配置，默认 https://grok.com
+const TARGET_URL = (Deno.env.get("TARGET_URL") || "https://grok.com").replace(/\/+$/, "");
+const ORIGIN_DOMAIN = new URL(TARGET_URL).host; // 注意：此处应仅为域名，不含协议
+const TARGET_WS_URL = TARGET_URL.replace(/^http/, "ws");
 
 const AUTH_USERNAME = Deno.env.get("AUTH_USERNAME");
 const AUTH_PASSWORD = Deno.env.get("AUTH_PASSWORD");
@@ -23,7 +25,7 @@ async function handleWebSocket(req: Request): Promise<Response> {
   const { socket: clientWs, response } = Deno.upgradeWebSocket(req);
 
   const url = new URL(req.url);
-  const targetUrl = `wss://grok.com${url.pathname}${url.search}`;
+  const targetUrl = `${TARGET_WS_URL}${url.pathname}${url.search}`;
 
   console.log('Target URL:', targetUrl);
 
